@@ -13,10 +13,7 @@ const verifyRefreshToken = asyncHandler(async (req, res, next) => {
 
   let decoded;
   try {
-    decoded = jwt.verify(
-      refreshToken,
-      process.env.REFRESH_TOKEN_SECRET,
-    );
+    decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
   } catch {
     throw new ApiError(401, "Refresh token is invalid or expired");
   }
@@ -39,6 +36,4 @@ const verifyRefreshToken = asyncHandler(async (req, res, next) => {
   next();
 });
 
-export {
-    verifyRefreshToken
-}
+export { verifyRefreshToken };

@@ -1,6 +1,6 @@
 import jwt from "jsonwebtoken";
 
-export const generateAccessToken = (user) =>
+const generateAccessToken = (user) =>
   jwt.sign(
     {
       id: user.id,
@@ -12,7 +12,7 @@ export const generateAccessToken = (user) =>
     },
   );
 
-export const generateRefreshToken = (user) =>
+const generateRefreshToken = (user) =>
   jwt.sign(
     { 
         id: user.id
@@ -22,3 +22,8 @@ export const generateRefreshToken = (user) =>
         expiresIn: process.env.REFRESH_TOKEN_EXPIRY
     },
   );
+
+  export {
+    generateAccessToken,
+    generateRefreshToken
+  }
