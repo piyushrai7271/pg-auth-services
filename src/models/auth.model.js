@@ -1,6 +1,7 @@
 import pool from "../configs/db.connection.js";
 import { createHash } from "node:crypto";
 
+
 const createUser = async ({
   fullName,
   email,
@@ -101,10 +102,53 @@ const findUserRefreshTokenById = async (userId) => {
   return result.rows[0] ?? null;
 };
 
+const findUserById = async (userId) => {
+  const result = await pool.query(
+    `
+      SELECT id, full_name, email, mobile_number, bio
+      FROM users
+      WHERE id = $1
+    `,
+    [userId],
+  );
+
+  return result.rows[0] ?? null;
+};
+
+const rotateRefreshToken = async (
+  userId,
+  currentRefreshToken,
+  newRefreshToken,
+) => {
+  const currentTokenHash = createHash("sha256")
+    .update(currentRefreshToken)
+    .digest("hex");
+
+  const newTokenHash = createHash("sha256")
+    .update(newRefreshToken)
+    .digest("hex");
+
+  const result = await pool.query(
+    `
+      UPDATE users
+      SET refresh_token = $1,
+          updated_at = NOW()
+      WHERE id = $2
+        AND refresh_token = $3
+      RETURNING id
+    `,
+    [newTokenHash, userId, currentTokenHash],
+  );
+
+  return result.rows[0] ?? null;
+};
+
 export {
    createUser,
    findUserByEmail,
    saveRefreshToken,
    clearRefreshToken,
-   findUserRefreshTokenById
+   findUserRefreshTokenById,
+   findUserById,
+   rotateRefreshToken
 }
