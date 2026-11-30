@@ -3,9 +3,10 @@ import {
     registerUser,
     loginUser,
     logoutUser,
-    refreshTokens
+    refreshTokens,
+    updateProfile
 } from "../controllers/auth.controller.js";
-import {verifyRefreshToken} from "../middlewares/auth.middleware.js";
+import {verifyRefreshToken,verifyAccessToken} from "../middlewares/auth.middleware.js";
 
 const router = express.Router();
 
@@ -16,4 +17,6 @@ router.post("/login",loginUser);
 // protected routes ......
 router.post("/logout",verifyRefreshToken,logoutUser);
 router.post("/refresh-token", verifyRefreshToken,refreshTokens);
+router.patch("/profile", verifyAccessToken, updateProfile);
+
 export default router;

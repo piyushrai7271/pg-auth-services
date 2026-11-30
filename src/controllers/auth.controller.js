@@ -1,7 +1,7 @@
 import bcrypt from "bcrypt";
 import ApiError from "../utils/apiError.js";
 import ApiResponse from "../utils/apiResponse.js";
-import asyncHandler from "../utils/asyncHandler.js";
+import {asyncHandler} from "../middlewares/error.middleware.js";
 import { comparePassword } from "../utils/password.js";
 import { generateAccessToken, generateRefreshToken } from "../utils/token.js";
 import {
@@ -10,7 +10,8 @@ import {
   findUserById,
   saveRefreshToken,
   rotateRefreshToken,
-  clearRefreshToken
+  clearRefreshToken,
+  updateUserProfile
 } from "../models/auth.model.js";
 
 
@@ -165,10 +166,66 @@ const refreshTokens = asyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, { user: safeUser }, "Tokens refreshed successfully"));
 });
+const updateProfile = asyncHandler(async (req, res) => {
+  const allowedFields = ["fullName", "mobileNumber", "bio"];
+  const submittedFields = Object.keys(req.body ?? {});
+
+  if (submittedFields.length === 0) {
+    throw new ApiError(400, "Provide at least one profile field");
+  }
+
+  const unsupportedFields = submittedFields.filter(
+    (field) => !allowedFields.includes(field),
+  );
+
+  if (unsupportedFields.length > 0) {
+    throw new ApiError(
+      400,
+      `Fields cannot be updated: ${unsupportedFields.join(", ")}`,
+    );
+  }
+
+  const updates = {};
+
+  if (Object.hasOwn(req.body, "fullName")) {
+    if (typeof req.body.fullName !== "string" || !req.body.fullName.trim()) {
+      throw new ApiError(400, "Full name must be a non-empty string");
+    }
+    updates.fullName = req.body.fullName.trim();
+  }
+
+  if (Object.hasOwn(req.body, "mobileNumber")) {
+    if (
+      typeof req.body.mobileNumber !== "string" ||
+      !req.body.mobileNumber.trim()
+    ) {
+      throw new ApiError(400, "Mobile number must be a non-empty string");
+    }
+    updates.mobileNumber = req.body.mobileNumber.trim();
+  }
+
+  if (Object.hasOwn(req.body, "bio")) {
+    if (req.body.bio !== null && typeof req.body.bio !== "string") {
+      throw new ApiError(400, "Bio must be a string or null");
+    }
+    updates.bio = req.body.bio === null ? null : req.body.bio.trim();
+  }
+
+  const user = await updateUserProfile(req.userId, updates);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { user }, "Profile updated successfully"));
+});
 
 export { 
   registerUser,
   loginUser,
   logoutUser,
-  refreshTokens
+  refreshTokens,
+  updateProfile
 };

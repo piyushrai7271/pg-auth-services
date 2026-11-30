@@ -143,6 +143,49 @@ const rotateRefreshToken = async (
   return result.rows[0] ?? null;
 };
 
+const updateUserProfile = async (userId, updates) => {
+  const columns = {
+    fullName: "full_name",
+    mobileNumber: "mobile_number",
+    bio: "bio",
+  };
+
+  const values = [];
+  const assignments = [];
+
+  for (const [field, column] of Object.entries(columns)) {
+    if (Object.hasOwn(updates, field)) {
+      values.push(updates[field]);
+      assignments.push(`${column} = $${values.length}`);
+    }
+  }
+
+  if (assignments.length === 0) {
+    return null;
+  }
+
+  values.push(userId);
+
+  const result = await pool.query(
+    `
+      UPDATE users
+      SET ${assignments.join(", ")},
+          updated_at = NOW()
+      WHERE id = $${values.length}
+      RETURNING
+        id,
+        full_name,
+        email,
+        mobile_number,
+        bio,
+        updated_at
+    `,
+    values,
+  );
+
+  return result.rows[0] ?? null;
+};
+
 export {
    createUser,
    findUserByEmail,
@@ -150,5 +193,6 @@ export {
    clearRefreshToken,
    findUserRefreshTokenById,
    findUserById,
-   rotateRefreshToken
+   rotateRefreshToken,
+   updateUserProfile
 }
