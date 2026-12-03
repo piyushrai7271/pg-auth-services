@@ -102,19 +102,6 @@ const findUserRefreshTokenById = async (userId) => {
   return result.rows[0] ?? null;
 };
 
-const findUserById = async (userId) => {
-  const result = await pool.query(
-    `
-      SELECT id, full_name, email, mobile_number, bio
-      FROM users
-      WHERE id = $1
-    `,
-    [userId],
-  );
-
-  return result.rows[0] ?? null;
-};
-
 const rotateRefreshToken = async (
   userId,
   currentRefreshToken,
@@ -186,6 +173,46 @@ const updateUserProfile = async (userId, updates) => {
   return result.rows[0] ?? null;
 };
 
+const findUserById = async (userId) => {
+  const result = await pool.query(
+    `
+      SELECT id, full_name, email, mobile_number, bio, created_at, updated_at
+      FROM users
+      WHERE id = $1
+    `,
+    [userId],
+  );
+
+  return result.rows[0] ?? null;
+};
+const findPasswordHashById = async (userId) => {
+  const result = await pool.query(
+    `
+      SELECT password_hash
+      FROM users
+      WHERE id = $1
+    `,
+    [userId],
+  );
+
+  return result.rows[0] ?? null;
+};
+const updatePasswordAndRevokeRefreshToken = async (userId, passwordHash) => {
+  const result = await pool.query(
+    `
+      UPDATE users
+      SET password_hash = $1,
+          refresh_token = NULL,
+          updated_at = NOW()
+      WHERE id = $2
+      RETURNING id
+    `,
+    [passwordHash, userId],
+  );
+
+  return result.rows[0] ?? null;
+};
+
 export {
    createUser,
    findUserByEmail,
@@ -194,5 +221,7 @@ export {
    findUserRefreshTokenById,
    findUserById,
    rotateRefreshToken,
-   updateUserProfile
+   updateUserProfile,
+   findPasswordHashById,
+   updatePasswordAndRevokeRefreshToken
 }
