@@ -4,7 +4,9 @@ import {
     loginUser,
     logoutUser,
     refreshTokens,
-    updateProfile
+    updateProfile,
+    getCurrentUser,
+    changePassword
 } from "../controllers/auth.controller.js";
 import {verifyRefreshToken,verifyAccessToken} from "../middlewares/auth.middleware.js";
 
@@ -18,5 +20,7 @@ router.post("/login",loginUser);
 router.post("/logout",verifyRefreshToken,logoutUser);
 router.post("/refresh-token", verifyRefreshToken,refreshTokens);
 router.patch("/profile", verifyAccessToken, updateProfile);
+router.get("/me",verifyAccessToken,getCurrentUser);
+router.patch("/change-password",verifyAccessToken, changePassword);
 
 export default router;

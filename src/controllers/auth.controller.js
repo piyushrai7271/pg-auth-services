@@ -2,8 +2,12 @@ import bcrypt from "bcrypt";
 import ApiError from "../utils/apiError.js";
 import ApiResponse from "../utils/apiResponse.js";
 import {asyncHandler} from "../middlewares/error.middleware.js";
-import { comparePassword } from "../utils/password.js";
+import { comparePassword,hashPassword } from "../utils/password.js";
 import { generateAccessToken, generateRefreshToken } from "../utils/token.js";
+import {
+  findPasswordHashById,
+  updatePasswordAndRevokeRefreshToken,
+} from "../models/auth.model.js";
 import {
   createUser,
   findUserByEmail,
@@ -221,11 +225,77 @@ const updateProfile = asyncHandler(async (req, res) => {
     .status(200)
     .json(new ApiResponse(200, { user }, "Profile updated successfully"));
 });
+const getCurrentUser = asyncHandler(async (req, res) => {
+  const user = await findUserById(req.userId);
+
+  if (!user) {
+    throw new ApiError(404, "User not found");
+  }
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, { user }, "Current user fetched successfully"));
+});
+const changePassword = asyncHandler(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  if (
+    typeof currentPassword !== "string" ||
+    typeof newPassword !== "string" ||
+    !currentPassword ||
+    !newPassword
+  ) {
+    throw new ApiError(400, "Current and new passwords are required");
+  }
+
+  if (newPassword.length < 8) {
+    throw new ApiError(400, "New password must be at least 8 characters");
+  }
+
+  const account = await findPasswordHashById(req.userId);
+
+  if (!account) {
+    throw new ApiError(404, "User not found");
+  }
+
+  const currentPasswordMatches = await comparePassword(
+    currentPassword,
+    account.password_hash,
+  );
+
+  if (!currentPasswordMatches) {
+    throw new ApiError(401, "Current password is incorrect");
+  }
+
+  if (await comparePassword(newPassword, account.password_hash)) {
+    throw new ApiError(400, "New password must be different");
+  }
+
+  const newPasswordHash = await hashPassword(newPassword);
+
+  await updatePasswordAndRevokeRefreshToken(req.userId, newPasswordHash);
+
+  const cookieOptions = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+  };
+
+  res.clearCookie("accessToken", cookieOptions);
+  res.clearCookie("refreshToken", cookieOptions);
+
+  return res
+    .status(200)
+    .json(new ApiResponse(200, null, "Password changed successfully"));
+});
+
 
 export { 
   registerUser,
   loginUser,
   logoutUser,
   refreshTokens,
-  updateProfile
+  updateProfile,
+  getCurrentUser,
+  changePassword
 };
